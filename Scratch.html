@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>محرك المكعبات - بصري</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.2/blockly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.2/blocks.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.2/javascript_compressed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.2/msg/ar.min.js"></script>
+<style>
+  :root{
+    --bg:#141821;
+    --panel:#1c2230;
+    --accent:#ff8a3d;
+    --accent2:#4fd1c5;
+    --text:#eef1f6;
+    --muted:#8892a6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;font-family:'Tahoma','Segoe UI',sans-serif;
+    background:var(--bg);color:var(--text);height:100vh;overflow:hidden;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px;background:var(--panel);border-bottom:2px solid #2a3244;
+  }
+  header h1{font-size:18px;margin:0;color:var(--accent);}
+  header .sub{color:var(--muted);font-size:12px;}
+  #runBtn, #stopBtn{
+    background:var(--accent2);color:#0d1117;border:none;border-radius:8px;
+    padding:10px 22px;font-size:15px;font-weight:bold;cursor:pointer;margin-inline-start:10px;
+    transition:transform .1s;
+  }
+  #stopBtn{background:#e05263;color:white;}
+  #runBtn:hover,#stopBtn:hover{transform:scale(1.05);}
+  #main{display:flex;height:calc(100vh - 56px);}
+  #blocklyDiv{flex:1;height:100%;}
+  #stagePanel{
+    width:340px;background:var(--panel);border-inline-start:2px solid #2a3244;
+    display:flex;flex-direction:column;align-items:center;padding:16px;
+  }
+  #stage{
+    background:linear-gradient(160deg,#0d1117,#1a2130);
+    border:2px solid #2a3244;border-radius:12px;
+  }
+  #speech{
+    min-height:20px;color:var(--accent);font-size:13px;margin-top:10px;text-align:center;
+  }
+  #stagePanel .hint{color:var(--muted);font-size:11px;margin-top:14px;line-height:1.8;text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🧊 محرك المكعبات</h1>
+    <div class="sub">سحّب القوالب ورتّبها، وشغّل المكعب</div>
+  </div>
+  <div>
+    <button id="runBtn">▶ تشغيل</button>
+    <button id="stopBtn">■ إيقاف</button>
+  </div>
+</header>
+
+<div id="main">
+  <div id="blocklyDiv"></div>
+  <div id="stagePanel">
+    <canvas id="stage" width="300" height="300"></canvas>
+    <div id="speech"></div>
+    <div class="hint">اسحب قالب "لما ينضغط العلم" أول شي، بعدين ركّب باقي الأوامر تحته، وضغط تشغيل.</div>
+  </div>
+</div>
+
+<xml id="toolbox" style="display:none">
+  <category name="أحداث" colour="#ffab19">
+    <block type="event_start"></block>
+  </category>
+  <category name="حركة" colour="#4c97ff">
+    <block type="move_steps"><value name="STEPS"><shadow type="math_number"><field name="NUM">10</field></shadow></value></block>
+    <block type="turn_deg"><value name="DEG"><shadow type="math_number"><field name="NUM">15</field></shadow></value></block>
+    <block type="goto_xy">
+      <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+      <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+    </block>
+  </category>
+  <category name="مظهر" colour="#9966ff">
+    <block type="say_text"><value name="TEXT"><shadow type="text"><field name="TEXT">مرحبا!</field></shadow></value></block>
+    <block type="change_color"></block>
+    <block type="change_size"><value name="SIZE"><shadow type="math_number"><field name="NUM">10</field></shadow></value></block>
+  </category>
+  <category name="تحكم" colour="#ffab19">
+    <block type="repeat_times"><value name="TIMES"><shadow type="math_number"><field name="NUM">10</field></shadow></value></block>
+    <block type="wait_secs"><value name="SECS"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block>
+  </category>
+</xml>
+
+<script>
+/* ============ تعريف القوالب المخصصة ============ */
+Blockly.defineBlocksWithJsonArray([
+  {
+    "type": "event_start",
+    "message0": "لما ينضغط العلم الأخضر 🟢",
+    "nextStatement": null,
+    "colour": "#ffab19",
+    "tooltip": "نقطة بداية تنفيذ السكربت"
+  },
+  {
+    "type": "move_steps",
+    "message0": "تحرك %1 خطوة",
+    "args0": [{"type": "input_value", "name": "STEPS", "check": "Number"}],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#4c97ff"
+  },
+  {
+    "type": "turn_deg",
+    "message0": "دور %1 درجة",
+    "args0": [{"type": "input_value", "name": "DEG", "check": "Number"}],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#4c97ff"
+  },
+  {
+    "type": "goto_xy",
+    "message0": "روح لـ x: %1 y: %2",
+    "args0": [
+      {"type": "input_value", "name": "X", "check": "Number"},
+      {"type": "input_value", "name": "Y", "check": "Number"}
+    ],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#4c97ff"
+  },
+  {
+    "type": "say_text",
+    "message0": "قل %1",
+    "args0": [{"type": "input_value", "name": "TEXT", "check": "String"}],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#9966ff"
+  },
+  {
+    "type": "change_color",
+    "message0": "غيّر لون المكعب",
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#9966ff"
+  },
+  {
+    "type": "change_size",
+    "message0": "غيّر الحجم بمقدار %1",
+    "args0": [{"type": "input_value", "name": "SIZE", "check": "Number"}],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#9966ff"
+  },
+  {
+    "type": "repeat_times",
+    "message0": "كرر %1 مرة %2 افعل %3",
+    "args0": [
+      {"type": "input_value", "name": "TIMES", "check": "Number"},
+      {"type": "input_dummy"},
+      {"type": "input_statement", "name": "DO"}
+    ],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#ffab19"
+  },
+  {
+    "type": "wait_secs",
+    "message0": "انتظر %1 ثانية",
+    "args0": [{"type": "input_value", "name": "SECS", "check": "Number"}],
+    "previousStatement": null, "nextStatement": null,
+    "colour": "#ffab19"
+  }
+]);
+
+/* ============ مولّد الأكواد (Generator) ============ */
+const gen = Blockly.JavaScript;
+
+gen.forBlock['event_start'] = function() { return ''; };
+
+gen.forBlock['move_steps'] = function(block) {
+  const steps = gen.valueToCode(block, 'STEPS', gen.ORDER_ATOMIC) || '0';
+  return `await sprite.moveSteps(${steps});\n`;
+};
+gen.forBlock['turn_deg'] = function(block) {
+  const deg = gen.valueToCode(block, 'DEG', gen.ORDER_ATOMIC) || '0';
+  return `await sprite.turn(${deg});\n`;
+};
+gen.forBlock['goto_xy'] = function(block) {
+  const x = gen.valueToCode(block, 'X', gen.ORDER_ATOMIC) || '0';
+  const y = gen.valueToCode(block, 'Y', gen.ORDER_ATOMIC) || '0';
+  return `await sprite.gotoXY(${x}, ${y});\n`;
+};
+gen.forBlock['say_text'] = function(block) {
+  const text = gen.valueToCode(block, 'TEXT', gen.ORDER_ATOMIC) || "''";
+  return `await sprite.say(${text});\n`;
+};
+gen.forBlock['change_color'] = function() {
+  return `await sprite.changeColor();\n`;
+};
+gen.forBlock['change_size'] = function(block) {
+  const size = gen.valueToCode(block, 'SIZE', gen.ORDER_ATOMIC) || '0';
+  return `await sprite.changeSize(${size});\n`;
+};
+gen.forBlock['repeat_times'] = function(block) {
+  const times = gen.valueToCode(block, 'TIMES', gen.ORDER_ATOMIC) || '0';
+  const doCode = gen.statementToCode(block, 'DO');
+  return `for (let i = 0; i < ${times}; i++) {\n${doCode}}\n`;
+};
+gen.forBlock['wait_secs'] = function(block) {
+  const secs = gen.valueToCode(block, 'SECS', gen.ORDER_ATOMIC) || '0';
+  return `await sprite.wait(${secs});\n`;
+};
+
+/* ============ إعداد مساحة العمل ============ */
+const workspace = Blockly.inject('blocklyDiv', {
+  toolbox: document.getElementById('toolbox'),
+  trashcan: true,
+  rtl: true,
+  grid: { spacing: 25, length: 3, colour: '#2a3244', snap: true },
+  zoom: { controls: true, wheel: true, startScale: 1.0 },
+  theme: Blockly.Theme.defineTheme('darkTheme', {
+    base: Blockly.Themes.Classic,
+    componentStyles: {
+      workspaceBackgroundColour: '#10141c',
+      toolboxBackgroundColour: '#1c2230',
+      toolboxForegroundColour: '#eef1f6',
+      flyoutBackgroundColour: '#1c2230',
+      flyoutForegroundColour: '#eef1f6',
+      scrollbarColour: '#3a4256',
+    }
+  })
+});
+
+/* بلوك بداية افتراضي */
+window.addEventListener('load', () => {
+  const startBlock = workspace.newBlock('event_start');
+  startBlock.initSvg();
+  startBlock.render();
+  startBlock.moveBy(60, 60);
+});
+
+/* ============ المكعب (Sprite) والمسرح ============ */
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const speechEl = document.getElementById('speech');
+
+let stopFlag = false;
+
+class Sprite {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.x = 0; this.y = 0; // مركز المسرح = 0,0
+    this.angle = 0;
+    this.size = 60;
+    this.hue = 20; // برتقالي مبدئي
+    this.text = '';
+  }
+  toScreen() {
+    return { sx: canvas.width/2 + this.x, sy: canvas.height/2 - this.y };
+  }
+  async moveSteps(steps) {
+    const rad = this.angle * Math.PI/180;
+    this.x += steps * Math.cos(rad);
+    this.y += steps * Math.sin(rad);
+    await this._tick();
+  }
+  async turn(deg) {
+    this.angle += deg;
+    await this._tick();
+  }
+  async gotoXY(x, y) {
+    this.x = x; this.y = y;
+    await this._tick();
+  }
+  async say(text) {
+    this.text = text;
+    speechEl.textContent = text;
+    draw();
+    await sleep(900);
+    this.text = '';
+    speechEl.textContent = '';
+  }
+  async changeColor() {
+    this.hue = (this.hue + 40) % 360;
+    await this._tick();
+  }
+  async changeSize(delta) {
+    this.size = Math.max(10, Math.min(160, this.size + delta));
+    await this._tick();
+  }
+  async wait(secs) {
+    await sleep(secs * 1000);
+  }
+  async _tick() {
+    draw();
+    await sleep(60);
+    if (stopFlag) throw new Error('STOPPED');
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+const sprite = new Sprite();
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // شبكة خفيفة
+  ctx.strokeStyle = '#20283a';
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/2, 0); ctx.lineTo(canvas.width/2, canvas.height);
+  ctx.moveTo(0, canvas.height/2); ctx.lineTo(canvas.width, canvas.height/2);
+  ctx.stroke();
+
+  const { sx, sy } = sprite.toScreen();
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(sprite.angle * Math.PI/180);
+
+  const s = sprite.size;
+  // مكعب وهمي (isometric بسيط) بثلاث أوجه
+  const top = `hsl(${sprite.hue}, 80%, 65%)`;
+  const left = `hsl(${sprite.hue}, 80%, 45%)`;
+  const front = `hsl(${sprite.hue}, 80%, 55%)`;
+  const d = s * 0.35;
+
+  ctx.fillStyle = front;
+  ctx.fillRect(-s/2, -s/2, s, s);
+
+  ctx.fillStyle = top;
+  ctx.beginPath();
+  ctx.moveTo(-s/2, -s/2);
+  ctx.lineTo(-s/2 + d, -s/2 - d);
+  ctx.lineTo(s/2 + d, -s/2 - d);
+  ctx.lineTo(s/2, -s/2);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = left;
+  ctx.beginPath();
+  ctx.moveTo(s/2, -s/2);
+  ctx.lineTo(s/2 + d, -s/2 - d);
+  ctx.lineTo(s/2 + d, s/2 - d);
+  ctx.lineTo(s/2, s/2);
+  ctx.closePath(); ctx.fill();
+
+  ctx.restore();
+}
+
+draw();
+
+/* ============ تشغيل السكربت ============ */
+document.getElementById('runBtn').addEventListener('click', async () => {
+  stopFlag = false;
+  sprite.reset();
+  speechEl.textContent = '';
+
+  const topBlocks = workspace.getTopBlocks(true);
+  const startBlock = topBlocks.find(b => b.type === 'event_start');
+  if (!startBlock) {
+    alert('لازم تضيف قالب "لما ينضغط العلم الأخضر" أول شي!');
+    return;
+  }
+
+  let code = '';
+  let next = startBlock.getNextBlock();
+  while (next) {
+    code += gen.blockToCode(next);
+    next = next.getNextBlock();
+  }
+
+  try {
+    const fn = new Function('sprite', 'sleep', `return (async () => {\n${code}\n})();`);
+    await fn(sprite, sleep);
+  } catch (e) {
+    if (e.message !== 'STOPPED') console.error(e);
+  }
+  draw();
+});
+
+document.getElementById('stopBtn').addEventListener('click', () => {
+  stopFlag = true;
+});
+</script>
+</body>
+</html>
